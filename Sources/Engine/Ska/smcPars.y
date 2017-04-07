@@ -6,6 +6,11 @@
 #include <Engine/Base/ErrorReporting.h>
 #include <Engine/Base/Shell.h>
 #include <Engine/Templates/DynamicContainer.cpp>
+
+// for static linking mojo...
+#define yyparse engine_ska_yyparse
+#define yyerror engine_ska_yyerror
+#define yylex engine_ska_yylex
 #include "ParsingSmbs.h"
 
 extern BOOL bRememberSourceFN;
@@ -13,13 +18,19 @@ BOOL bOffsetAllreadySet = FALSE;
 %}
 
 %{
+// turn off over-helpful bit of bison... --ryan.
+#ifdef __GNUC__
+#define __attribute__(x)
+#endif
+
 #define YYERROR_VERBOSE 0
+
 // if error occurs in parsing
-void syyerror(char *str)
+void yyerror(const char *str)
 {
-  // just report the string
-  _pShell->ErrorF("%s", str);
-};
+  //_pShell->ErrorF("%s", str);
+  _pShell->ErrorF("File '%s'\n %s (line %d)",SMCGetBufferName(), str, SMCGetBufferLineNumber());
+}
 %}
 
 /* BISON Declarations */

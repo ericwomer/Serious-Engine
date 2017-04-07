@@ -13,20 +13,27 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-#include "StdH.h"
+#include "SeriousSam/StdH.h"
 #include "MainWindow.h"
 #include "resource.h"
 
-extern BOOL _bWindowChanging = FALSE;    // ignores window messages while this is set
-extern HWND _hwndMain = NULL;
-static char achWindowTitle[256]; // current window title
+// !!! FIXME : Make a clean abstraction, remove these #ifdefs.
+#ifdef PLATFORM_UNIX
+#include "SDL.h"
+#endif
 
-static HBITMAP _hbmSplash = NULL;
-static BITMAP  _bmSplash;
+BOOL _bWindowChanging = FALSE;    // ignores window messages while this is set
+HWND _hwndMain = NULL;
+
+static char achWindowTitle[256]; // current window title
 
 // for window reposition function
 static PIX _pixLastSizeI, _pixLastSizeJ;
 
+
+#ifdef PLATFORM_WIN32
+static HBITMAP _hbmSplash = NULL;
+static BITMAP  _bmSplash;
 
 // window procedure active while window changes are occuring
 LRESULT WindowProc_WindowChanging( HWND hWnd, UINT message, 
@@ -123,11 +130,12 @@ LRESULT CALLBACK WindowProc( HWND hWnd, UINT message,
     return WindowProc_Normal(hWnd, message, wParam, lParam);
   }
 }
-
+#endif
 
 // init/end main window management
 void MainWindow_Init(void)
 {
+#ifdef PLATFORM_WIN32
   // register the window class
   WNDCLASSEXA wc;
   wc.cbSize = sizeof(wc);
@@ -155,12 +163,20 @@ void MainWindow_Init(void)
   ASSERT(_hbmSplash!=NULL);
   GetObject(_hbmSplash, sizeof(BITMAP), (LPSTR) &_bmSplash); 
   // here was loading and setting of no-windows-mouse-cursor
+
+#else
+  STUBBED("load window icon");
+#endif
 }
 
 
 void MainWindow_End(void)
 {
+#ifdef PLATFORM_WIN32
   DeleteObject(_hbmSplash);
+#else
+  STUBBED("");
+#endif
 }
 
 
@@ -170,14 +186,18 @@ void CloseMainWindow(void)
   // if window exists
   if( _hwndMain!=NULL) {
     // destroy it
+    #ifdef PLATFORM_WIN32
     DestroyWindow(_hwndMain);
+    #else
+    SDL_DestroyWindow((SDL_Window *) _hwndMain);
+    #endif
     _hwndMain = NULL;
   }
 }
 
-
 void ResetMainWindowNormal(void)
 {
+#ifdef PLATFORM_WIN32
   ShowWindow( _hwndMain, SW_HIDE);
   // add edges and title bar to window size so client area would have size that we requested
   RECT rWindow, rClient;
@@ -190,12 +210,14 @@ void ResetMainWindowNormal(void)
   // set new window size and show it
   SetWindowPos( _hwndMain, NULL, pixPosX,pixPosY, pixWidth,pixHeight, SWP_NOZORDER);
   ShowWindow(   _hwndMain, SW_SHOW);
+#endif
 }
 
 
 // open the main application window for windowed mode
 void OpenMainWindowNormal( PIX pixSizeI, PIX pixSizeJ)
 {
+#ifdef PLATFORM_WIN32
   ASSERT(_hwndMain==NULL);
 
   // create a window, invisible initially
@@ -220,12 +242,22 @@ void OpenMainWindowNormal( PIX pixSizeI, PIX pixSizeJ)
   _pixLastSizeI = pixSizeI;
   _pixLastSizeJ = pixSizeJ;
   ResetMainWindowNormal();
+
+#else
+  SDL_snprintf( achWindowTitle, sizeof (achWindowTitle), TRANS("Serious Sam (Window %dx%d)"), pixSizeI, pixSizeJ);
+  _hwndMain = SDL_CreateWindow(achWindowTitle, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, pixSizeI, pixSizeJ, SDL_WINDOW_OPENGL);
+  if( _hwndMain==NULL) FatalError(TRANS("Cannot open main window!"));
+  SE_UpdateWindowHandle( _hwndMain);
+  _pixLastSizeI = pixSizeI;
+  _pixLastSizeJ = pixSizeJ;
+#endif
 }
 
 
 // open the main application window for fullscreen mode
 void OpenMainWindowFullScreen( PIX pixSizeI, PIX pixSizeJ)
 {
+#ifdef PLATFORM_WIN32
   ASSERT( _hwndMain==NULL);
   // create a window, invisible initially
   _hwndMain = CreateWindowExA(
@@ -247,12 +279,22 @@ void OpenMainWindowFullScreen( PIX pixSizeI, PIX pixSizeJ)
   sprintf( achWindowTitle, TRANS("Serious Sam (FullScreen %dx%d)"), pixSizeI, pixSizeJ);
   SetWindowTextA( _hwndMain, achWindowTitle);
   ShowWindow(    _hwndMain, SW_SHOWNORMAL);
+
+#else
+  SDL_snprintf( achWindowTitle, sizeof (achWindowTitle), TRANS("Serious Sam (FullScreen %dx%d)"), pixSizeI, pixSizeJ);
+  _hwndMain = SDL_CreateWindow(achWindowTitle, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, pixSizeI, pixSizeJ, SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN);
+  if( _hwndMain==NULL) FatalError(TRANS("Cannot open main window!"));
+  SE_UpdateWindowHandle( _hwndMain);
+  _pixLastSizeI = pixSizeI;
+  _pixLastSizeJ = pixSizeJ;
+#endif
 }
 
 
 // open the main application window invisible
 void OpenMainWindowInvisible(void)
 {
+#ifdef PLATFORM_WIN32
   ASSERT(_hwndMain==NULL);
   // create a window, invisible initially
   _hwndMain = CreateWindowExA(
@@ -279,4 +321,11 @@ void OpenMainWindowInvisible(void)
   // set window title
   sprintf( achWindowTitle, "Serious Sam");
   SetWindowTextA( _hwndMain, achWindowTitle);
+
+#else
+
+  STUBBED("Need SDL invisible window or something");
+
+#endif
 }
+

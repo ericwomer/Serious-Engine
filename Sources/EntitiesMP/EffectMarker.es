@@ -15,7 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 611
 %{
-#include "StdH.h"
+#include "EntitiesMP/StdH/StdH.h"
 #include "EntitiesMP/Effector.h"
 #include "EntitiesMP/BackgroundViewer.h"
 #include "EntitiesMP/WorldSettingsController.h"
@@ -98,8 +98,8 @@ functions:
       return FALSE;
     }
     // if should be modelobject
-    if( slPropertyOffset==offsetof(CEffectMarker, m_penModel) ||
-        slPropertyOffset==offsetof(CEffectMarker, m_penModel2) )
+    if( slPropertyOffset==_offsetof(CEffectMarker, m_penModel) ||
+        slPropertyOffset==_offsetof(CEffectMarker, m_penModel2) )
     {
       return IsOfClass(penTarget, "ModelHolder2");
     }

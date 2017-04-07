@@ -15,7 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 801
 %{
-#include "StdH.h"
+#include "EntitiesMP/StdH/StdH.h"
 #include "Models/Items/ItemHolder/ItemHolder.h"
 %}
 
@@ -100,7 +100,7 @@ functions:
   {
     pes->es_strName = "Health"; 
     pes->es_ctCount = 1;
-    pes->es_ctAmmount = m_fValue;
+    pes->es_ctAmmount = (INDEX) m_fValue;
     pes->es_fValue = m_fValue;
     pes->es_iScore = 0;//m_iScore;
     

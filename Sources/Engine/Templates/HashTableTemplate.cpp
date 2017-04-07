@@ -13,9 +13,9 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-#include <Engine\Base\Console.h>
+#include <Engine/Base/Console.h>
 #include <math.h>
-#include <Engine\Base\Translation.h>
+#include <Engine/Base/Translation.h>
 
 // default constructor
 CHashTable_TYPE::CHashTable_TYPE()
@@ -304,8 +304,9 @@ void CHashTable_TYPE::ReportEfficiency()
   dAvg = dSum/ht_ctCompartments; // average number of full slots per compartement
   dStDev = sqrt((dSum2-2*dSum*dAvg+ulCount*dAvg*dAvg)/(ulCount-1));
 
-  CPrintF(TRANS("Hash table efficiency report:\n"));
-  CPrintF(TRANS("  Compartements: %ld,  Slots per compartement: %ld,  Full slots: %ld\n"),ht_ctCompartments,ht_ctSlotsPerComp,ulCount);
-  CPrintF(TRANS("  Percentage of full slots: %5.2f%%,  Average full slots per compartement: %5.2f \n"),dFullPercent*100,dAvg);
-  CPrintF(TRANS("  Standard deviation is: %5.2f\n"),dStDev);
+  CPrintF(TRANSV("Hash table efficiency report:\n"));
+  CPrintF(TRANSV("  Compartements: %ld,  Slots per compartement: %ld,  Full slots: %ld\n"),ht_ctCompartments,ht_ctSlotsPerComp,ulCount);
+  CPrintF(TRANSV("  Percentage of full slots: %5.2f%%,  Average full slots per compartement: %5.2f \n"),dFullPercent*100,dAvg);
+  CPrintF(TRANSV("  Standard deviation is: %5.2f\n"),dStDev);
 }
+

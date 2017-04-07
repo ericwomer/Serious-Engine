@@ -15,7 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 211
 %{
-#include "StdH.h"
+#include "EntitiesMP/StdH/StdH.h"
 %}
 
 uses "EntitiesMP/Marker";
@@ -42,7 +42,7 @@ functions:
       return FALSE;
     }
     // if gradient marker
-    if( slPropertyOffset==offsetof(CBackgroundViewer, m_penWorldSettingsController))
+    if( slPropertyOffset==_offsetof(CBackgroundViewer, m_penWorldSettingsController))
     {
       return IsOfClass(penTarget, "WorldSettingsController");
     }

@@ -13,13 +13,18 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-#include "stdh.h"
+#include "Engine/StdH.h"
 
 #include <Engine/Graphics/Adapter.h>
 #include <Engine/Graphics/GfxLibrary.h>
 #include <Engine/Base/Translation.h>
 #include <Engine/Base/Console.h>
 
+
+// !!! FIXME : rcg11052001 move this somewhere.
+#ifdef PLATFORM_UNIX
+#include "SDL.h"
+#endif
 
 extern BOOL _bDedicatedServer;
 #ifdef SE1_D3D
@@ -69,6 +74,7 @@ static CResolution _areResolutions[] =
 static const INDEX MAX_RESOLUTIONS = sizeof(_areResolutions)/sizeof(_areResolutions[0]);
 
 
+#ifdef PLATFORM_WIN32
 
 // initialize CDS support (enumerate modes at startup)
 void CGfxLibrary::InitAPIs(void)
@@ -217,10 +223,70 @@ void CGfxLibrary::InitAPIs(void)
   }
   // shutdown DX8 (we'll start it again if needed)
   D3DRELEASE( gl_pD3D, TRUE);
+#endif
+
   if( gl_hiDriver!=NONE) FreeLibrary(gl_hiDriver);
   gl_hiDriver = NONE;
-#endif // SE1_D3D
 }
+
+#else
+
+
+// initialize CDS support (enumerate modes at startup)
+void CGfxLibrary::InitAPIs(void)
+{
+  // no need for gfx when dedicated server is on
+  if( _bDedicatedServer) return;
+
+  // fill OpenGL adapter info
+  CDisplayAdapter *pda;
+  INDEX iResolution;
+
+  gl_gaAPI[GAT_OGL].ga_ctAdapters = 1;
+  gl_gaAPI[GAT_OGL].ga_iCurrentAdapter = 0;
+  pda = &gl_gaAPI[GAT_OGL].ga_adaAdapter[0];
+  pda->da_ulFlags = 0;
+  pda->da_strVendor   = TRANS( "unknown");
+  pda->da_strRenderer = TRANS( "Default ICD");
+  pda->da_strVersion  = "1.1+";
+
+  // detect modes for OpenGL ICD
+  pda->da_ctDisplayModes = 0;
+  pda->da_iCurrentDisplayMode = -1;
+
+  const int dpy = 0;  // !!! FIXME: hook up a cvar?
+  const int total = SDL_GetNumDisplayModes(dpy);
+  for (int i = 0; i < total; i++)
+  {
+    if (pda->da_ctDisplayModes >= ARRAYCOUNT(pda->da_admDisplayModes))
+      break;
+
+    SDL_DisplayMode mode;
+    if (SDL_GetDisplayMode(dpy, i, &mode) == 0)
+    {
+      const int bpp = (int) SDL_BITSPERPIXEL(mode.format);
+      if (bpp < 16) continue;
+      DisplayDepth bits = DD_DEFAULT;
+      switch (bpp)
+      {
+        case 16: bits = DD_16BIT; break;
+        case 32: bits = DD_32BIT; break;
+        case 24: bits = DD_24BIT; break;
+        default: break;
+      }
+
+      CDisplayMode &dm = pda->da_admDisplayModes[pda->da_ctDisplayModes];
+      dm.dm_pixSizeI = mode.w;
+      dm.dm_pixSizeJ = mode.h;
+      dm.dm_ddDepth  = bits;
+      pda->da_ctDisplayModes++;
+    }
+  }
+}
+
+#endif
+
+
 
 // get list of all modes avaliable through CDS -- do not modify/free the returned list
 CListHead &CDS_GetModes(void)
@@ -235,6 +301,8 @@ BOOL CDS_SetMode( PIX pixSizeI, PIX pixSizeJ, enum DisplayDepth dd)
   // no need for gfx when dedicated server is on
   if( _bDedicatedServer) return FALSE;
 
+// !!! FIXME : rcg11052001 better abstraction!
+#ifdef PLATFORM_WIN32
   // prepare general mode parameters
   DEVMODE devmode;
   memset(&devmode, 0, sizeof(devmode));
@@ -290,12 +358,13 @@ BOOL CDS_SetMode( PIX pixSizeI, PIX pixSizeJ, enum DisplayDepth dd)
       case DISP_CHANGE_NOTUPDATED:  strError = "DISP_CHANGE_NOTUPDATED"; break;
       default: strError.PrintF("%d", lRes); break;
       }
-      CPrintF(TRANS("CDS error: %s\n"), strError);
+      CPrintF(TRANSV("CDS error: %s\n"), strError);
       return FALSE;
     }
   }
   // report
-  CPrintF(TRANS("  CDS: mode set to %dx%dx%d\n"), pixSizeI, pixSizeJ, devmode.dmBitsPerPel);
+  CPrintF(TRANSV("  CDS: mode set to %dx%dx%d\n"), pixSizeI, pixSizeJ, devmode.dmBitsPerPel);
+#endif
   return TRUE;
 }
 
@@ -306,7 +375,10 @@ void CDS_ResetMode(void)
   // no need for gfx when dedicated server is on
   if( _bDedicatedServer) return;
 
+#ifdef PLATFORM_WIN32
   LONG lRes = ChangeDisplaySettings( NULL, 0);
   ASSERT(lRes==DISP_CHANGE_SUCCESSFUL);
-  CPrintF(TRANS("  CDS: mode reset to original desktop settings\n"));
+  CPrintF(TRANSV("  CDS: mode reset to original desktop settings\n"));
+#endif
 }
+

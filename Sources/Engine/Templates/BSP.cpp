@@ -13,7 +13,7 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-#include "stdh.h"
+#include "Engine/StdH.h"
 
 #include <Engine/Templates/BSP.h>
 #include <Engine/Templates/BSP_internal.h>
@@ -256,16 +256,6 @@ void BSPVertexContainer<Type, iDimensions>::CreateEdges(CDynamicArray<BSPEdge<Ty
 /////////////////////////////////////////////////////////////////////
 // BSP edge
 
-/*
- * Constructor with two vectors.
- */
-template<class Type, int iDimensions>
-BSPEdge<Type, iDimensions>::BSPEdge(const Vector<Type, iDimensions> &vVertex0, const Vector<Type, iDimensions> &vVertex1, ULONG ulTag)
-  : bed_vVertex0(vVertex0)
-  , bed_vVertex1(vVertex1)
-  , bed_ulEdgeTag(ulTag)
-{}
-
 // remove all edges marked for removal
 template<class Type, int iDimensions>
 void BSPEdge<Type, iDimensions>::RemoveMarkedBSPEdges(CDynamicArray<BSPEdge<Type, iDimensions> > &abed)
@@ -478,7 +468,7 @@ FLOAT BSPNode<Type, iDimensions>::TestSphere(const Vector<Type, iDimensions> &vS
   } else {
     ASSERT(bn_bnlLocation == BNL_BRANCH);
     // test the sphere against the split plane
-    Type tCenterDistance = PointDistance(vSphereCenter);
+    Type tCenterDistance = this->PointDistance(vSphereCenter);
     // if the sphere is in front of the plane
     if (tCenterDistance > +tSphereRadius) {
       // recurse down the front node
@@ -587,8 +577,8 @@ void BSPNode<Type, iDimensions>::FindLineMinMax(
   } else {
     ASSERT(bn_bnlLocation == BNL_BRANCH);
     // test the points against the split plane
-    Type tD0 = PointDistance(v0);
-    Type tD1 = PointDistance(v1);
+    Type tD0 = this->PointDistance(v0);
+    Type tD1 = this->PointDistance(v1);
     // if both are front
     if (tD0>=0 && tD1>=0) {
       // recurse down the front node
@@ -1142,7 +1132,8 @@ void BSPTree<Type, iDimensions>::MoveSubTreeToArray(BSPNode<Type, iDimensions> *
   bnInArray.bn_bnlLocation = pbnSubtree->bn_bnlLocation;
   bnInArray.bn_ulPlaneTag = pbnSubtree->bn_ulPlaneTag;
   // let plane tag hold pointer to node in array
-  pbnSubtree->bn_ulPlaneTag = (ULONG)&bnInArray;
+  STUBBED("64-bit issue");
+  pbnSubtree->bn_ulPlaneTag = (ULONG)(size_t)&bnInArray;
 
   // remap pointers to subnodes
   if (pbnSubtree->bn_pbnFront==NULL) {
@@ -1212,13 +1203,16 @@ void BSPTree<Type, iDimensions>::Read_t(CTStream &strm) // throw char *
   // read count of nodes and create array
   INDEX ctNodes;
   strm>>ctNodes;
-  ASSERT(slSize==(SLONG)(sizeof(INDEX)+ctNodes*sizeof(BSPNode<Type, iDimensions>)));
+  // This assert was less silly when it was basically sizeof (*this), but to serialize this across targets, it looks different now.  --ryan.
+  ASSERT(slSize==(SLONG)(sizeof(INDEX)+ctNodes*((sizeof(Type)*(iDimensions+1))+16)));
   bt_abnNodes.New(ctNodes);
   // for each node
   for(INDEX iNode=0; iNode<ctNodes; iNode++) {
     BSPNode<Type, iDimensions> &bn = bt_abnNodes[iNode];
     // read it from disk
-    strm.Read_t(&(Plane<Type, iDimensions>&)bn, sizeof(Plane<Type, iDimensions>));
+    //strm.Read_t(&(Plane<Type, iDimensions>&)bn, sizeof(Plane<Type, iDimensions>));
+    strm >> ((Plane<Type, iDimensions>&)bn);
+
     strm>>(INDEX&)bn.bn_bnlLocation;
 
     INDEX iFront;
@@ -1267,7 +1261,8 @@ void BSPTree<Type, iDimensions>::Write_t(CTStream &strm) // throw char *
   for(INDEX iNode=0; iNode<ctNodes; iNode++) {
     BSPNode<Type, iDimensions> &bn = bt_abnNodes[iNode];
     // write it to disk
-    strm.Write_t(&(Plane<Type, iDimensions>&)bn, sizeof(Plane<Type, iDimensions>));
+    //strm.Write_t(&(Plane<Type, iDimensions>&)bn, sizeof(Plane<Type, iDimensions>));
+    strm << ((Plane<Type, iDimensions>&)bn);
     strm<<(INDEX&)bn.bn_bnlLocation;
 
     INDEX iFront;
@@ -1296,20 +1291,21 @@ void BSPTree<Type, iDimensions>::Write_t(CTStream &strm) // throw char *
 #pragma warning (disable: 4660) // if already instantiated by some class
 
 // remove templates
-template DOUBLEbspvertex3D;
-template DOUBLEbspvertexcontainer3D;
-template DOUBLEbspedge3D;
-template DOUBLEbspnode3D;
-template DOUBLEbsppolygon3D;
-template DOUBLEbsptree3D;
-template DOUBLEbspcutter3D;
+template class BSPVertex<DOUBLE, 3>; //DOUBLEbspvertex3D;
+template class BSPVertexContainer<DOUBLE, 3>;
+template class BSPEdge<DOUBLE, 3>;
+template class BSPNode<DOUBLE, 3>;
+template class BSPPolygon<DOUBLE, 3>;
+template class BSPTree<DOUBLE, 3>;
+template class BSPCutter<DOUBLE, 3>;
 
-template FLOATbspvertex3D;
-template FLOATbspvertexcontainer3D;
-template FLOATbspedge3D;
-template FLOATbspnode3D;
-template FLOATbsppolygon3D;
-template FLOATbsptree3D;
-template FLOATbspcutter3D;
+template class BSPVertex<FLOAT, 3>;
+template class BSPVertexContainer<FLOAT, 3>;
+template class BSPEdge<FLOAT, 3>;
+template class BSPNode<FLOAT, 3>;
+template class BSPPolygon<FLOAT, 3>;
+template class BSPTree<FLOAT, 3>;
+template class BSPCutter<FLOAT, 3>;
 
 #pragma warning (default: 4660)
+

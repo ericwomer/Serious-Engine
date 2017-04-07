@@ -18,7 +18,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
  */
 204
 %{
-#include "StdH.h"
+#include "EntitiesMP/StdH/StdH.h"
 %}
 
 uses "EntitiesMP/ModelDestruction";
@@ -122,7 +122,7 @@ procedures:
     SetModel(MODEL_MARKER);
     SetModelMainTexture(TEXTURE_MARKER);
 
-    m_strDescription.PrintF("%s", (CTString&)m_fnSound.FileName());
+    m_strDescription.PrintF("%s", (const char *) m_fnSound.FileName());
 
     // wait for a while to play sound -> Sound Can Be Spawned 
     if( _pTimer->CurrentTick()<=0.1f)

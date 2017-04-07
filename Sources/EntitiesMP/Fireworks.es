@@ -15,7 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 616
 %{
-#include "StdH.h"
+#include "EntitiesMP/StdH/StdH.h"
 #define RAND_05 (FLOAT(rand())/RAND_MAX-0.5f)
 #define LAUNCH_SPEED 32.0f
 %}
@@ -112,7 +112,7 @@ procedures:
     FLOAT3D vPos=GetPlacement().pl_PositionVector+vRndPos;
     
     m_emEmiter.em_vG=FLOAT3D(0,0,0);
-    m_emEmiter.em_iGlobal=FRnd()*16;
+    m_emEmiter.em_iGlobal=(INDEX) (FRnd()*16);
     
     UBYTE ubRndH = UBYTE( FRnd()*255);
     UBYTE ubRndS = UBYTE( 255);

@@ -13,11 +13,11 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-#include "StdH.h"
+#include "Engine/StdH.h"
 
 #include <Engine/Base/Memory.h>
-#include <Engine/Base/Filename.h>
-#include <Engine/Base/Statistics_internal.h>
+#include <Engine/Base/FileName.h>
+#include <Engine/Base/Statistics_Internal.h>
 #include <Engine/Math/Matrix.h>
 #include <Engine/Math/Functions.h>
 #include <Engine/Graphics/Color.h>
@@ -25,7 +25,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Graphics/Fog_internal.h>
 #include <Engine/Graphics/GfxProfile.h>
 #include <Engine/Graphics/ImageInfo.h>
-
+#ifdef USE_PORTABLE_C
+# include <byteswap.h>  
+#endif
 
 // asm shortcuts
 #define O offset
@@ -67,6 +69,18 @@ ULONG PrepareTexture( UBYTE *pubTexture, PIX pixSizeI, PIX pixSizeJ)
 {
   // need to upload from RGBA format
   const PIX pixTextureSize = pixSizeI*pixSizeJ;
+
+ #if (defined USE_PORTABLE_C)
+   const UBYTE* src = pubTexture;
+   DWORD* dst = (DWORD*)(pubTexture+pixTextureSize);
+   for (int i=0; i<pixTextureSize; i++) {
+    const DWORD tmp = ((DWORD)*src) | 0xFFFFFF00;
+    *dst = bswap_32(tmp);
+    src++;
+    dst++;
+   }
+
+ #elif (defined __MSVC_INLINE__)
   __asm {
     mov     esi,D [pubTexture]
     mov     edi,D [pubTexture]
@@ -82,6 +96,29 @@ pixLoop:
     dec     ecx
     jnz     pixLoop
   }
+
+ #elif (defined __GNU_INLINE__)
+  __asm__ __volatile__ (
+    "leal    0(%%esi, %%ecx), %%edi    \n\t"
+    "0:                                \n\t" // pixLoop
+    "movzbl  (%%esi), %%eax            \n\t"
+    "orl     $0xFFFFFF00, %%eax        \n\t"
+    "bswapl  %%eax                     \n\t"
+    "movl    %%eax, (%%edi)            \n\t"
+    "addl    $1, %%esi                 \n\t"
+    "addl    $4, %%edi                 \n\t"
+    "decl    %%ecx                     \n\t"
+    "jnz     0b                        \n\t" // pixLoop
+        : // no outputs.
+        : "S" (pubTexture), "D" (pubTexture), "c" (pixTextureSize)
+        : "eax", "cc", "memory"
+  );
+
+ #else
+   #error Write inline ASM for your platform.
+
+ #endif
+
   // determine internal format
   extern INDEX gap_bAllowGrayTextures;
   extern INDEX tex_bFineFog;
@@ -115,9 +152,9 @@ void StartFog( CFogParameters &fp, const FLOAT3D &vViewPosAbs, const FLOATmatrix
 
   // calculate fog table size wanted
   extern INDEX tex_iFogSize;
-  tex_iFogSize = Clamp( tex_iFogSize, 4L, 8L); 
-  PIX pixSizeH = ClampUp( _fog_fp.fp_iSizeH, 1L<<tex_iFogSize);
-  PIX pixSizeL = ClampUp( _fog_fp.fp_iSizeL, 1L<<tex_iFogSize);
+  tex_iFogSize = Clamp( tex_iFogSize, 4, 8);
+  PIX pixSizeH = ClampUp( _fog_fp.fp_iSizeH, 1<<tex_iFogSize);
+  PIX pixSizeL = ClampUp( _fog_fp.fp_iSizeL, 1<<tex_iFogSize);
   BOOL bNoDiscard = TRUE;
 
   // if fog table is not allocated in right size
@@ -233,7 +270,7 @@ void StartFog( CFogParameters &fp, const FLOAT3D &vViewPosAbs, const FLOATmatrix
       FLOAT fTStep = 1.0f/pixSizeL *fFar*fDensity*fA *255;
       // fog is just clamped fog parameter in each pixel
       for( INDEX pixL=0; pixL<pixSizeL; pixL++) {
-        _fog_pubTable[pixH*pixSizeL+pixL] = Clamp( FloatToInt(fT), 0L, 255L);
+        _fog_pubTable[pixH*pixSizeL+pixL] = Clamp( FloatToInt(fT), 0, 255);
         fT += fTStep;
       } 
     } break;
@@ -272,17 +309,17 @@ void StartFog( CFogParameters &fp, const FLOAT3D &vViewPosAbs, const FLOATmatrix
   // determine where fog starts and ends
   _fog_fStart = LowerLimit(0.0f);
   _fog_fEnd   = UpperLimit(0.0f);
+
+  INDEX pix;
   if( _fog_pubTable[pixSizeL-1]) {
     // going from bottom
-    INDEX pix=pixSizeH-1;
-    for( ; pix>0; pix--) {
+    for( pix=pixSizeH-1; pix>0; pix--) {
       if( (_fog_pubTable[(pix+1)*pixSizeL-1]*_fog_ulAlpha)>>8) break;
     }
     if( pix<(pixSizeH-1)) _fog_fEnd = (FLOAT)(pix+1) / (FLOAT)(pixSizeH-1);
   } else {
     // going from top
-    INDEX pix=0;
-    for( ; pix<pixSizeH; pix++) {
+    for( pix=0; pix<pixSizeH; pix++) {
       if( (_fog_pubTable[(pix+1)*pixSizeL-1]*_fog_ulAlpha)>>8) break;
     }
     if( pix>0) _fog_fStart = (FLOAT)(pix-1) / (FLOAT)(pixSizeH-1);

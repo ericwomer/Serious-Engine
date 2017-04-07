@@ -15,7 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 350
 %{
-#include "StdH.h"
+#include "EntitiesMP/StdH/StdH.h"
 %}
 
 uses "EntitiesMP/Marker";
@@ -51,7 +51,7 @@ functions:
 
   BOOL IsTargetValid(SLONG slPropertyOffset, CEntity *penTarget)
   {
-    if( slPropertyOffset == offsetof(CSummonerMarker, m_penTarget))
+    if( slPropertyOffset == _offsetof(CSummonerMarker, m_penTarget))
     {
       if (IsOfClass(penTarget, "SummonerMarker")) { return TRUE; }
       else { return FALSE; }

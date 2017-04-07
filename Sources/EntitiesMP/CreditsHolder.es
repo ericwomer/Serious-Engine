@@ -15,7 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 240
 %{
-#include "StdH.h"
+#include "EntitiesMP/StdH/StdH.h"
 #include "EntitiesMP/WorldSettingsController.h"
 #include "EntitiesMP/BackgroundViewer.h"
 %}
@@ -70,7 +70,7 @@ components:
 
 functions:
   const CTString &GetDescription(void) const {
-    ((CTString&)m_strDescription).PrintF("%s", m_fnmMessage.FileName());
+    ((CTString&)m_strDescription).PrintF("%s", (const char *) m_fnmMessage.FileName());
     return m_strDescription;
   }
   
@@ -362,7 +362,7 @@ procedures:
 
     if( !Credits_On(m_fnmMessage))
     {
-      CPrintF("Error loading credits file '%s'!\n", m_fnmMessage);
+      CPrintF("Error loading credits file '%s'!\n", (const char *) m_fnmMessage);
       Credits_Off();
       return;
     }

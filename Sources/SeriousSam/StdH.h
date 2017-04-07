@@ -13,6 +13,13 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
+#ifndef SE_INCL_SERIOUSSAM_STDH_H
+#define SE_INCL_SERIOUSSAM_STDH_H
+
+#ifdef PRAGMA_ONCE
+#pragma once
+#endif
+
 #include <Engine/Engine.h>
 #include <Engine/Templates/Stock_CTextureData.h>
 #include <Engine/Templates/Stock_CModelData.h>
@@ -30,8 +37,13 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <EntitiesMP/Global.h>
 #include <EntitiesMP/Common/Common.h>
 #include <EntitiesMP/Common/GameInterface.h>
+#include <EntitiesMP/WorldLink.h>
 #include <EntitiesMP/Player.h>
 #undef DECL_DLL
 
 #include "SeriousSam.h"
-#include "GUI/Menus/Menu.h"
+#include "Menu.h"
+#include "MenuGadgets.h"
+
+#endif
+

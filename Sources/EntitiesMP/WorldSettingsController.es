@@ -15,7 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 605
 %{
-#include "StdH.h"
+#include "EntitiesMP/StdH/StdH.h"
 %}
 
 class CWorldSettingsController: CEntity {
@@ -89,7 +89,7 @@ functions:
   
   BOOL IsTargetValid(SLONG slPropertyOffset, CEntity *penTarget)
   {
-    if( slPropertyOffset == offsetof(CWorldSettingsController, m_penEnvPartHolder))
+    if( slPropertyOffset == _offsetof(CWorldSettingsController, m_penEnvPartHolder))
     {
       if (IsOfClass(penTarget, "EnvironmentParticlesHolder")) { return TRUE; }
       else { return FALSE; }

@@ -15,7 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 226
 %{
-#include "StdH.h"
+#include "EntitiesMP/StdH/StdH.h"
 extern INDEX ent_bReportBrokenChains;
 %}
 
@@ -38,7 +38,7 @@ components:
 
 functions:
   const CTString &GetDescription(void) const {
-    ((CTString&)m_strDescription).PrintF("%s", m_fnmMessage.FileName());
+    ((CTString&)m_strDescription).PrintF("%s", (const char *) m_fnmMessage.FileName());
     return m_strDescription;
   }
 

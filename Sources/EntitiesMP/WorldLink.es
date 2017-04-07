@@ -15,7 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 214
 %{
-#include "StdH.h"
+#include "EntitiesMP/StdH/StdH.h"
 %}
 
 uses "EntitiesMP/Marker";
@@ -72,7 +72,7 @@ procedures:
     SetModelMainTexture(TEXTURE_WORLDLINK);
 
     // set name
-    m_strName.PrintF("World link - %s", m_strGroup);
+    m_strName.PrintF("World link - %s", (const char *) m_strGroup);
 
     return;
   }

@@ -41,8 +41,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 extern void (__stdcall *pglLockArraysEXT)(GLint first, GLsizei count);
 extern void (__stdcall *pglUnlockArraysEXT)(void);
 
+#ifdef PLATFORM_WIN32  // SDL handles this elsewhere.
 extern GLboolean (__stdcall *pwglSwapIntervalEXT)(GLint interval);
 extern GLint     (__stdcall *pwglGetSwapIntervalEXT)(void);
+#endif
 
 extern void (__stdcall *pglActiveTextureARB)(GLenum texunit);
 extern void (__stdcall *pglClientActiveTextureARB)(GLenum texunit);
@@ -78,6 +80,10 @@ extern void  (__stdcall *pglPNTrianglesfATI)( GLenum pname, GLfloat param);
 
 // additional tools -----------------------------------------------------
 
+#include <Engine/Graphics/Color.h>
+#include <Engine/Graphics/Vertex.h>
+#include <Engine/Templates/StaticStackArray.cpp>
+
 
 // set color from croteam format
 inline void glCOLOR( COLOR col)
@@ -89,14 +95,14 @@ inline void glCOLOR( COLOR col)
             ((col >> 8) & 0x0000FF00) |
             ((col >> 24)            ) );
 
-#elif (defined _MSC_VER)
+#elif (defined __MSVC_INLINE__)
   __asm {
     mov     eax,dword ptr [col]
     bswap   eax
     mov     dword ptr [col],eax
   }
 
-#elif (defined __GNUC__)
+#elif (defined __GNU_INLINE__)
   __asm__ __volatile__ (
     "bswapl   %%eax    \n\t"
         : "=a" (col)

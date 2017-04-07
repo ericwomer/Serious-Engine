@@ -15,7 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 222
 %{
-#include "StdH.h"
+#include "EntitiesMP/StdH/StdH.h"
 #include "EntitiesMP/EnemyBase.h"
 #include "EntitiesMP/EnemySpawner.h"
 #include "EntitiesMP/Trigger.h"
@@ -200,7 +200,7 @@ functions:
     INDEX iScore = 0;
     {FOREACHINDYNAMICCONTAINER(m_cenFussMakers, CEntity, itenFussMaker) {
       CEnemyBase &enFussMaker = (CEnemyBase&)*itenFussMaker;
-      iScore += enFussMaker.m_iScore;
+      iScore += (INDEX) enFussMaker.m_iScore;
     }}
     return iScore;
   }

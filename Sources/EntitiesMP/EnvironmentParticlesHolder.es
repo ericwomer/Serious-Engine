@@ -15,7 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 237
 %{
-#include "StdH.h"
+#include "EntitiesMP/StdH/StdH.h"
 %}
 
 enum EnvironmentParticlesHolderType {
@@ -91,7 +91,7 @@ functions:
 
   BOOL IsTargetValid(SLONG slPropertyOffset, CEntity *penTarget)
   {
-    if( slPropertyOffset == offsetof(CEnvironmentParticlesHolder, m_penNextHolder))
+    if( slPropertyOffset == _offsetof(CEnvironmentParticlesHolder, m_penNextHolder))
     {
       if (IsOfClass(penTarget, "EnvironmentParticlesHolder")) { return TRUE; }
       else { return FALSE; }

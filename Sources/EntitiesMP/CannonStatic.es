@@ -15,7 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 345
 %{
-#include "StdH.h"
+#include "EntitiesMP/StdH/StdH.h"
 #include "ModelsMP/Enemies/CannonStatic/Turret.h"
 
 %}
@@ -94,7 +94,7 @@ functions:
 virtual CTString GetPlayerKillDescription(const CTString &strPlayerName, const EDeath &eDeath)
   {
     CTString str;
-    str.PrintF(TRANS("A Cannon killed %s"), strPlayerName);
+    str.PrintF(TRANSV("A Cannon killed %s"), (const char *) strPlayerName);
     return str;
   }
 
@@ -337,7 +337,7 @@ procedures:
     if (penKiller!=NULL) {
       // give him score
       EReceiveScore eScore;
-      eScore.iPoints = m_iScore;
+      eScore.iPoints = (INDEX) m_iScore;
       penKiller->SendEvent(eScore);
       if( CountAsKill())
       {

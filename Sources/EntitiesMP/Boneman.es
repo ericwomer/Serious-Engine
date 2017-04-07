@@ -15,7 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 305
 %{
-#include "StdH.h"
+#include "EntitiesMP/StdH/StdH.h"
 #include "Models/Enemies/Boneman/Boneman.h"
 %}
 
@@ -90,9 +90,9 @@ functions:
   {
     CTString str;
     if (eDeath.eLastDamage.dmtType==DMT_CLOSERANGE) {
-      str.PrintF(TRANS("%s was ripped apart by a Kleer"), strPlayerName);
+      str.PrintF(TRANSV("%s was ripped apart by a Kleer"), (const char *) strPlayerName);
     } else {
-      str.PrintF(TRANS("%s was killed by a Kleer"), strPlayerName);
+      str.PrintF(TRANSV("%s was killed by a Kleer"), (const char *) strPlayerName);
     }
     return str;
   }

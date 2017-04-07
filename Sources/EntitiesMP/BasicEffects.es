@@ -15,7 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 601
 %{
-#include "StdH.h"
+#include "EntitiesMP/StdH/StdH.h"
 #include "Models/Effects/Teleport01/Teleport.h"
 #include "Models/Effects/ExplosionGrenade/ExplosionGrenade.h"
 #include "Models/Effects/ShockWave01/ShockWave.h"
@@ -373,7 +373,7 @@ functions:
       try {
         m_aoLightAnimation.SetData_t(CTFILENAME("Animations\\BasicEffects.ani"));
       } catch (char *strError) {
-        WarningMessage(TRANS("Cannot load Animations\\BasicEffects.ani: %s"), strError);
+        WarningMessage(TRANSV("Cannot load Animations\\BasicEffects.ani: %s"), strError);
       }
       // play light animation
       if (m_aoLightAnimation.GetData()!=NULL) {

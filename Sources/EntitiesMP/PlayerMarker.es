@@ -15,7 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 404
 %{
-#include "StdH.h"
+#include "EntitiesMP/StdH/StdH.h"
 #include "EntitiesMP/MusicHolder.h"
 %}
 
@@ -97,7 +97,7 @@ procedures:
     if (m_bQuickStart) {
       m_strName.PrintF("Player Quick Start");
     } else {
-      m_strName.PrintF("Player Start - %s", m_strGroup);
+      m_strName.PrintF("Player Start - %s", (const char *) m_strGroup);
     }
 
     return;

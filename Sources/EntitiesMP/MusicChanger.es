@@ -15,7 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 225
 %{
-#include "StdH.h"
+#include "EntitiesMP/StdH/StdH.h"
 %}
 
 uses "EntitiesMP/MusicHolder";
@@ -55,8 +55,8 @@ procedures:
     SetModelMainTexture(TEXTURE_MARKER);
 
     m_strDescription.PrintF("%s: %s (%g)", 
-      MusicType_enum.NameForValue((INDEX)m_mtType),
-      (CTString&)m_fnMusic.FileName(),
+      (const char *) MusicType_enum.NameForValue((INDEX)m_mtType),
+      (const char *) m_fnMusic.FileName(),
       m_fVolume);
 
     // wait for game to start

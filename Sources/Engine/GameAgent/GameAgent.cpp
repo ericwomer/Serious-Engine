@@ -13,7 +13,7 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-#include "StdH.h"
+#include <Engine/StdH.h>
 
 #include <Engine/Engine.h>
 #include <Engine/CurrentVersion.h>
@@ -27,7 +27,28 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <GameMP/SessionProperties.h>
 #include <Engine/GameAgent/GameAgent.h>
 
-#include <Engine/GameAgent/MSLegacy.h>
+#if defined(PLATFORM_WIN32)
+#pragma comment(lib, "wsock32.lib")
+WSADATA* _wsaData = NULL;
+typedef int socklen_t;
+#else
+#include <fcntl.h>
+#include <netdb.h>
+#include <pthread.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <errno.h>
+#define INVALID_SOCKET -1
+#define SOCKET_ERROR   -1
+#define closesocket close
+typedef int SOCKET;
+typedef struct hostent HOSTENT, *PHOSTENT;
+typedef struct sockaddr_in SOCKADDR_IN;
+typedef struct sockaddr    SOCKADDR;
+#define WSAGetLastError() (INDEX) errno
+#define WSACleanup()
+#endif
 
 #define MSPORT      28900
 #define BUFFSZ      8192
@@ -103,10 +124,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #define SERIOUSSAMKEY       "AKbna4\0"
 #define SERIOUSSAMSTR       "serioussamse"
 
-#pragma comment(lib, "wsock32.lib")
+#include <Engine/GameAgent/MSLegacy.h>
 
-WSADATA* _wsaData = NULL;
-SOCKET _socket = NULL;
+SOCKET _socket = INVALID_SOCKET;
 
 sockaddr_in* _sin = NULL;
 sockaddr_in* _sinLocal = NULL;
@@ -114,9 +134,9 @@ sockaddr_in _sinFrom;
 
 CHAR* _szBuffer = NULL;
 CHAR* _szIPPortBuffer = NULL;
-INT   _iIPPortBufferLen = 0;
+LONG   _iIPPortBufferLen = 0;
 CHAR* _szIPPortBufferLocal = NULL;
-INT   _iIPPortBufferLocalLen = 0;
+LONG   _iIPPortBufferLocalLen = 0;
 
 BOOL _bServer = FALSE;
 BOOL _bInitialized = FALSE;
@@ -127,23 +147,24 @@ TIME _tmLastHeartbeat = 0;
 
 CDynamicStackArray<CServerRequest> ga_asrRequests;
 
-//extern CTString ga_strServer = "master1.croteam.org";
-extern CTString ga_strServer = "master1.42amsterdam.net";
-//extern CTString ga_strMSLegacy = "master1.croteam.org";
-extern CTString ga_strMSLegacy = "42amsterdam.net";
+//CTString ga_strServer = "master1.croteam.org";
+CTString ga_strServer = "master1.42amsterdam.net";
+//CTString ga_strMSLegacy = "master1.croteam.org";
+CTString ga_strMSLegacy = "42amsterdam.net";
 
-extern BOOL ga_bMSLegacy = TRUE;
+BOOL ga_bMSLegacy = TRUE;
 //BOOL ga_bMSLegacy = FALSE;
 
 void _uninitWinsock();
 void _initializeWinsock(void)
 {
-  if(_wsaData != NULL && _socket != NULL) {
+#ifdef PLATFORM_WIN32
+  if(_wsaData != NULL && _socket != INVALID_SOCKET) {
     return;
   }
 
   _wsaData = new WSADATA;
-  _socket = NULL;
+  _socket = INVALID_SOCKET;
 
   // make the buffer that we'll use for packet reading
   if(_szBuffer != NULL) {
@@ -157,6 +178,7 @@ void _initializeWinsock(void)
     _uninitWinsock();
     return;
   }
+#endif
 
   // get the host IP
   hostent* phe;
@@ -168,7 +190,7 @@ void _initializeWinsock(void)
   // if we couldn't resolve the hostname
   if(phe == NULL) {
     // report and stop
-    CPrintF("Couldn't resolve GameAgent server %s.\n", ga_strServer);
+    CPrintF("Couldn't resolve GameAgent server %s.\n", (const char *) ga_strServer);
     _uninitWinsock();
     return;
   }
@@ -185,6 +207,11 @@ void _initializeWinsock(void)
 
   // create the socket
   _socket = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+  if (_socket == INVALID_SOCKET) {
+    CPrintF("Error creating GameAgent socket!\n");
+    _uninitWinsock();
+    return;
+  }
 
   // if we're a server
   if(_bServer) {
@@ -199,22 +226,41 @@ void _initializeWinsock(void)
   }
 
   // set the socket to be nonblocking
+#ifdef PLATFORM_WIN32
   DWORD dwNonBlocking = 1;
   if(ioctlsocket(_socket, FIONBIO, &dwNonBlocking) != 0) {
     CPrintF("Error setting socket to nonblocking!\n");
     _uninitWinsock();
     return;
   }
+#else
+  int flags = fcntl(_socket, F_GETFL);
+  int failed = flags;
+  if (failed != -1) {
+      flags |= O_NONBLOCK;
+      failed = fcntl(_socket, F_SETFL, flags);
+  }
+
+  if (failed == -1) {
+    CPrintF("Error setting socket to nonblocking!\n");
+    _uninitWinsock();
+    return;
+  }
+#endif
 }
 
 void _uninitWinsock()
 {
-  if(_wsaData != NULL) {
+  if (_socket != INVALID_SOCKET) {
     closesocket(_socket);
+    _socket = INVALID_SOCKET;
+  }
+  #ifdef PLATFORM_WIN32
+  if(_wsaData != NULL) {
     delete _wsaData;
     _wsaData = NULL;
   }
-  _socket = NULL;
+  #endif
 }
 
 void _sendPacketTo(const char* pubBuffer, INDEX iLen, sockaddr_in* sin)
@@ -239,7 +285,7 @@ void _sendPacket(const char* szBuffer)
 
 int _recvPacket()
 {
-  int fromLength = sizeof(_sinFrom);
+  socklen_t fromLength = sizeof(_sinFrom);
   return recvfrom(_socket, _szBuffer, 2048, 0, (sockaddr*)&_sinFrom, &fromLength);
 }
 
@@ -269,10 +315,10 @@ void _sendHeartbeat(INDEX iChallenge)
         iChallenge,
         _pNetwork->ga_srvServer.GetPlayersCount(),
         _pNetwork->ga_sesSessionState.ses_ctMaxPlayers,
-        _pNetwork->ga_World.wo_strName,
-        _getGameModeName(_getSP()->sp_gmGameMode),
+        (const char *) _pNetwork->ga_World.wo_strName,
+        (const char *) _getGameModeName(_getSP()->sp_gmGameMode),
         _SE_VER_STRING,
-        _pShell->GetString("sam_strGameName"));
+        (const char *) _pShell->GetString("sam_strGameName"));
   } else {
     strPacket.PrintF("\\heartbeat\\%hu\\gamename\\serioussamse", (_pShell->GetINDEX("net_iPort") + 1));
   }
@@ -334,7 +380,7 @@ extern void GameAgent_ServerEnd(void)
 /// GameAgent server update call which responds to enumeration pings and sends pings to masterserver.
 extern void GameAgent_ServerUpdate(void)
 {
-  if((_socket == NULL) || (!_bInitialized)) {
+  if((_socket == INVALID_SOCKET) || (!_bInitialized)) {
     return;
   }
 
@@ -358,11 +404,11 @@ extern void GameAgent_ServerUpdate(void)
         strPacket.PrintF("0;players;%d;maxplayers;%d;level;%s;gametype;%s;version;%s;gamename;%s;sessionname;%s",
           _pNetwork->ga_srvServer.GetPlayersCount(),
           _pNetwork->ga_sesSessionState.ses_ctMaxPlayers,
-          _pNetwork->ga_World.wo_strName,
-          _getGameModeName(_getSP()->sp_gmGameMode),
+          (const char *) _pNetwork->ga_World.wo_strName,
+          (const char *) _getGameModeName(_getSP()->sp_gmGameMode),
           _SE_VER_STRING,
-          _pShell->GetString("sam_strGameName"),
-          _pShell->GetString("gam_strSessionName"));
+          (const char *) _pShell->GetString("sam_strGameName"),
+          (const char *) _pShell->GetString("gam_strSessionName"));
         _sendPacketTo(strPacket, &_sinFrom);
         break;
       }
@@ -420,14 +466,14 @@ extern void GameAgent_ServerUpdate(void)
           strLocation = "Heartland";
         }
         strPacket.PrintF( PCKQUERY,
-          _pShell->GetString("sam_strGameName"),
+          (const char *) _pShell->GetString("sam_strGameName"),
           _SE_VER_STRING,
-          //_pShell->GetString("net_strLocalHost"),
-          strLocation,
-          _pShell->GetString("gam_strSessionName"),
+          //(const char *) _pShell->GetString("net_strLocalHost"),
+          (const char *) strLocation,
+          (const char *) _pShell->GetString("gam_strSessionName"),
           _pShell->GetINDEX("net_iPort"),
-          _pNetwork->ga_World.wo_strName,
-          _getGameModeName(_getSP()->sp_gmGameMode),
+          (const char *) _pNetwork->ga_World.wo_strName,
+          (const char *) _getGameModeName(_getSP()->sp_gmGameMode),
           _pNetwork->ga_srvServer.GetPlayersCount(),
           _pNetwork->ga_sesSessionState.ses_ctMaxPlayers,
           _pShell->GetINDEX("gam_bFriendlyFire"),
@@ -463,10 +509,10 @@ extern void GameAgent_ServerUpdate(void)
 
         CTString strPacket;
         strPacket.PrintF( PCKINFO,
-          _pShell->GetString("gam_strSessionName"),
+          (const char *) _pShell->GetString("gam_strSessionName"),
           _pShell->GetINDEX("net_iPort"),
-          _pNetwork->ga_World.wo_strName,
-          _getGameModeName(_getSP()->sp_gmGameMode),
+          (const char *) _pNetwork->ga_World.wo_strName,
+          (const char *) _getGameModeName(_getSP()->sp_gmGameMode),
           _pNetwork->ga_srvServer.GetPlayersCount(),
           _pNetwork->ga_sesSessionState.ses_ctMaxPlayers);
         _sendPacketTo(strPacket, &_sinFrom);
@@ -480,10 +526,10 @@ extern void GameAgent_ServerUpdate(void)
           strLocation = "Heartland";
         }
         strPacket.PrintF( PCKBASIC,
-          _pShell->GetString("sam_strGameName"),
+          (const char *) _pShell->GetString("sam_strGameName"),
           _SE_VER_STRING,
-          //_pShell->GetString("net_strLocalHost"));
-          strLocation);
+          //(const char *) _pShell->GetString("net_strLocalHost"));
+          (const char *) strLocation);
         _sendPacketTo(strPacket, &_sinFrom);
 
       } else if (sPch4){
@@ -554,13 +600,11 @@ extern void GameAgent_EnumTrigger(BOOL bInternet)
     // we're not a server
     _bServer = FALSE;
     _pNetwork->ga_strEnumerationStatus = ".";
-	
-	WORD     _wsaRequested;
-	WSADATA  wsaData;
+
 	PHOSTENT _phHostinfo;
 	ULONG    _uIP,*_pchIP = &_uIP;
 	USHORT   _uPort,*_pchPort = &_uPort;
-	INT      _iLen;
+	LONG     _iLen;
 	char     _cName[256],*_pch,_strFinal[8] = {0};
 
 	struct in_addr addr;
@@ -570,9 +614,11 @@ extern void GameAgent_EnumTrigger(BOOL bInternet)
        return;
     }
     _szIPPortBufferLocal = new char[1024];
-	
+
+    #ifdef PLATFORM_WIN32
 	// start WSA
-	_wsaRequested = MAKEWORD( 2, 2 );
+	WSADATA  wsaData;
+	const WORD _wsaRequested = MAKEWORD( 2, 2 );
     if( WSAStartup(_wsaRequested, &wsaData) != 0) {
 		CPrintF("Error initializing winsock!\n");
 		if(_szIPPortBufferLocal != NULL) {
@@ -586,6 +632,7 @@ extern void GameAgent_EnumTrigger(BOOL bInternet)
 		WSACleanup();
         return;
     }
+    #endif
 
     _pch = _szIPPortBufferLocal;
 	_iLen = 0;
@@ -648,7 +695,7 @@ extern void GameAgent_EnumTrigger(BOOL bInternet)
 
     struct  sockaddr_in peer;
 
-    SOCKET  _sock               = NULL;
+    SOCKET  _sock               = INVALID_SOCKET;
     u_int   uiMSIP;
     int     iErr,
             iLen,
@@ -661,21 +708,22 @@ extern void GameAgent_EnumTrigger(BOOL bInternet)
             *ucSec               = NULL,
             *ucKey               = NULL;
 
-    char    *cFilter             = "",
-            *cWhere              = "",
-            cMS[128]             = {0},
-            *cResponse           = NULL,
-            *cMsstring           = NULL,
-            *cSec                = NULL;
-
+    const char *cFilter             = "";
+    const char *cWhere              = "";
+    char cMS[128]             = {0};
+    char *cResponse           = NULL;
+    char *cMsstring           = NULL;
+    char *cSec                = NULL;
 
     strcpy(cMS,ga_strMSLegacy);
 
+    #if PLATFORM_WIN32
     WSADATA wsadata;
     if(WSAStartup(MAKEWORD(2,2), &wsadata) != 0) {
         CPrintF("Error initializing winsock!\n");
         return;
     }
+    #endif
 
 /* Open a socket and connect to the Master server */
 
@@ -826,8 +874,7 @@ extern void GameAgent_EnumTrigger(BOOL bInternet)
 /// GameAgent client update for enumerations.
 extern void GameAgent_EnumUpdate(void)
 {
-
-  if((_socket == NULL) || (!_bInitialized)) {
+  if((_socket == INVALID_SOCKET) || (!_bInitialized)) {
     return;
   }
 
@@ -839,6 +886,8 @@ extern void GameAgent_EnumUpdate(void)
     switch(_szBuffer[0]) {
     case 's':
       {
+        // !!! FIXME: serialize this and byteswap it.  --ryan.
+        #pragma pack(1)
         struct sIPPort {
           UBYTE bFirst;
           UBYTE bSecond;
@@ -846,6 +895,8 @@ extern void GameAgent_EnumUpdate(void)
           UBYTE bFourth;
           USHORT iPort;
         };
+        #pragma pack()
+
         _pNetwork->ga_strEnumerationStatus = "";
 
         sIPPort* pServers = (sIPPort*)(_szBuffer + 1);
@@ -909,7 +960,7 @@ extern void GameAgent_EnumUpdate(void)
                 } else if(strKey == "gamename") {
                   strGameName = strValue;
                 } else {
-                  CPrintF("Unknown GameAgent parameter key '%s'!", strKey);
+                  CPrintF("Unknown GameAgent parameter key '%s'!", (const char *) strKey);
                 }
 
                 // reset temporary holders
@@ -978,6 +1029,30 @@ extern void GameAgent_EnumUpdate(void)
     }
   }
  } else {
+ #ifndef PLATFORM_WIN32
+ //STUBBED("write me");
+ /* MSLegacy LinuxPort */
+    if(_bActivated) {
+        pthread_t  	_hThread;
+        int   		_iThreadId;
+
+        _iThreadId = pthread_create(&_hThread, NULL, _MS_Thread, NULL);
+        if (_iThreadId == 0) {
+            pthread_detach(_hThread);
+        }
+        _bActivated = FALSE;		
+    }
+    if(_bActivatedLocal) {
+        pthread_t  _hThread;
+        int   	   _iThreadId;
+
+        _iThreadId = pthread_create(&_hThread, NULL, _LocalNet_Thread, NULL);
+        if (_iThreadId == 0) {
+            pthread_detach(_hThread);
+        }
+        _bActivatedLocal = FALSE;		
+    }	 
+ #else
  /* MSLegacy */
     if(_bActivated) {
         HANDLE  _hThread;
@@ -999,7 +1074,8 @@ extern void GameAgent_EnumUpdate(void)
         }
         _bActivatedLocal = FALSE;		
     }	
-  }
+ #endif
+ }
 }
 
 /// Cancel the GameAgent serverlist enumeration.
@@ -1012,8 +1088,13 @@ extern void GameAgent_EnumCancel(void)
   }
 }
 
+#ifdef PLATFORM_WIN32
 DWORD WINAPI _MS_Thread(LPVOID lpParam) {
-    SOCKET _sockudp = NULL;
+#else
+void*        _MS_Thread(void *arg) {
+#endif
+
+    SOCKET _sockudp = INVALID_SOCKET;
     struct _sIPPort {
         UBYTE bFirst;
         UBYTE bSecond;
@@ -1026,7 +1107,7 @@ DWORD WINAPI _MS_Thread(LPVOID lpParam) {
     _sockudp = socket(AF_INET, SOCK_DGRAM, 0);
     if (_sockudp == INVALID_SOCKET){
         WSACleanup();
-        return -1;
+        return 0;
     }
 
     _sIPPort* pServerIP = (_sIPPort*)(_szIPPortBuffer);
@@ -1056,7 +1137,7 @@ DWORD WINAPI _MS_Thread(LPVOID lpParam) {
             (sockaddr *) &sinServer, sizeof(sinServer));
 
         sockaddr_in _sinClient;
-        int _iClientLength = sizeof(_sinClient);
+        socklen_t _iClientLength = sizeof(_sinClient);
 
         fd_set readfds_udp;                         // declare a read set
         struct timeval timeout_udp;                 // declare a timeval for our timer
@@ -1078,7 +1159,7 @@ DWORD WINAPI _MS_Thread(LPVOID lpParam) {
             sPch = strstr(_szBuffer, "\\gamename\\serioussamse\\");
             if(!sPch) {
                 CPrintF("Unknown query server response!\n");
-                return -1;
+                return 0;
             } else {
 
                 CTString strPlayers;
@@ -1211,8 +1292,13 @@ DWORD WINAPI _MS_Thread(LPVOID lpParam) {
     return 0;
 }
 
+#ifdef PLATFORM_WIN32
 DWORD WINAPI _LocalNet_Thread(LPVOID lpParam) {
-    SOCKET _sockudp = NULL;
+#else
+void*        _LocalNet_Thread(void *arg) {
+#endif
+
+    SOCKET _sockudp = INVALID_SOCKET;
     struct _sIPPort {
         UBYTE bFirst;
         UBYTE bSecond;
@@ -1229,7 +1315,7 @@ DWORD WINAPI _LocalNet_Thread(LPVOID lpParam) {
 			delete[] _szIPPortBufferLocal;
 		}
 		_szIPPortBufferLocal = NULL;		
-		return -1;
+		return 0;
     }
 
     _sIPPort* pServerIP = (_sIPPort*)(_szIPPortBufferLocal);
@@ -1259,7 +1345,7 @@ DWORD WINAPI _LocalNet_Thread(LPVOID lpParam) {
             (sockaddr *) &sinServer, sizeof(sinServer));
 
         sockaddr_in _sinClient;
-        int _iClientLength = sizeof(_sinClient);
+        socklen_t _iClientLength = sizeof(_sinClient);
 
         fd_set readfds_udp;                         // declare a read set
         struct timeval timeout_udp;                 // declare a timeval for our timer
@@ -1286,7 +1372,7 @@ DWORD WINAPI _LocalNet_Thread(LPVOID lpParam) {
 				}
 				_szIPPortBufferLocal = NULL;               
 				WSACleanup();
-				return -1;
+				return 0;
             } else {
 
                 CTString strPlayers;
@@ -1422,3 +1508,5 @@ DWORD WINAPI _LocalNet_Thread(LPVOID lpParam) {
     WSACleanup();
     return 0;
 }
+
+

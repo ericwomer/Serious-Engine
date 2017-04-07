@@ -15,7 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 323
 %{
-#include "StdH.h"
+#include "EntitiesMP/StdH/StdH.h"
 #include "Models/Enemies/Eyeman/Eyeman.h"
 %}
 
@@ -90,9 +90,9 @@ functions:
   {
     CTString str;
     if (m_bInAir) {
-      str.PrintF(TRANS("A Gnaar bit %s to death"), strPlayerName);
+      str.PrintF(TRANSV("A Gnaar bit %s to death"), (const char *) strPlayerName);
     } else {
-      str.PrintF(TRANS("%s was beaten up by a Gnaar"), strPlayerName);
+      str.PrintF(TRANSV("%s was beaten up by a Gnaar"), (const char *) strPlayerName);
     }
     return str;
   }

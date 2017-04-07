@@ -15,7 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 353
 %{
-#include "StdH.h"
+#include "EntitiesMP/StdH/StdH.h"
 
 #include "EntitiesMP/EnemyBase.h"
 #include "ModelsMP/Enemies/ExotechLarva/Projectile/TailProjectile.h"
@@ -292,7 +292,7 @@ procedures:
         FLOAT fRNDHeading = (FRnd()-0.5f)*180*fDistanceFactor;
         
         // if we are looking near direction of target
-        if( Abs( aWantedHeading) < 30.0f)
+        if( Abs(aWantedHeading) < 30.0f)
         {
           // adjust heading and pich
           SetDesiredRotation(ANGLE3D(aHeading+fRNDHeading,0,0));

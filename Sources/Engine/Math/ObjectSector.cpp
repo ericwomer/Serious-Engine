@@ -13,7 +13,7 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-#include "stdh.h"
+#include "Engine/StdH.h"
 
 #include <Engine/Math/Object3D.h>
 #include <Engine/Templates/BSP_internal.h>
@@ -44,8 +44,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #define EDX_EPSILON DOUBLE(0.00390625*mth_fCSGEpsilon) // 1/2^8
 
 // use O(nlogn) instead O(n2) algorithms for object optimization
-extern INDEX wld_bFastObjectOptimization = 1.0f;
-extern FLOAT mth_fCSGEpsilon = 1.0f;
+INDEX wld_bFastObjectOptimization = 1;
+FLOAT mth_fCSGEpsilon = 1.0f;
 
 /*
  * Compare two vertices.
@@ -232,6 +232,10 @@ BOOL FindEdge( CStaticArray<CObjectEdge *> &apedSorted,
 /*
  * Get start and end vertices.
  */
+// rcg10162001 wtf...I had to move this into the class definition itself.
+//  I think it's an optimization bug; I didn't have this problem when I
+//  didn't give GCC the "-O2" option.
+#if 0
 void CObjectPolygonEdge::GetVertices(CObjectVertex *&povxStart, CObjectVertex *&povxEnd)
 {
   ASSERT(ope_Edge!=NULL);
@@ -243,6 +247,8 @@ void CObjectPolygonEdge::GetVertices(CObjectVertex *&povxStart, CObjectVertex *&
     povxEnd = ope_Edge->oed_Vertex1;
   }
 }
+#endif
+
 
 /*
  * Default constructor.
@@ -819,7 +825,7 @@ bug:
 
 skipbug:;
 #endif //NDEBUG
-#endif 0
+#endif //0
 }
 
 /*
@@ -1838,7 +1844,8 @@ void CObjectSector::CreateBSP(void)
 
     // copy the plane
     (DOUBLEplane3D &)bpo = *opo.opo_Plane;
-    bpo.bpo_ulPlaneTag = (ULONG)opo.opo_Plane;
+    STUBBED("64-bit issue");
+    bpo.bpo_ulPlaneTag = (ULONG)(size_t)opo.opo_Plane;
 
     // get count of edges in this polygon
     const INDEX ctEdges = opo.opo_PolygonEdges.Count();
@@ -1853,11 +1860,13 @@ void CObjectSector::CreateBSP(void)
       // if the edge is reversed
       if(ope.ope_Backward) {
         // add bsp edge with reversed vertices
-        pbed[iEdge] = DOUBLEbspedge3D(*oed.oed_Vertex1, *oed.oed_Vertex0, (ULONG)&oed);
+        STUBBED("64-bit issue");
+        pbed[iEdge] = DOUBLEbspedge3D(*oed.oed_Vertex1, *oed.oed_Vertex0, (ULONG)(size_t)&oed);
       // otherwise
       } else {
         // add normal bsp edge
-        pbed[iEdge] = DOUBLEbspedge3D(*oed.oed_Vertex0, *oed.oed_Vertex1, (ULONG)&oed);
+        STUBBED("64-bit issue");
+        pbed[iEdge] = DOUBLEbspedge3D(*oed.oed_Vertex0, *oed.oed_Vertex1, (ULONG)(size_t)&oed);
       }
     }
     opo.opo_PolygonEdges.Unlock();

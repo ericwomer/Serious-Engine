@@ -15,7 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 227
 %{
-#include "StdH.h"
+#include "EntitiesMP/StdH/StdH.h"
 %}
 
 uses "EntitiesMP/Marker";
@@ -88,7 +88,7 @@ procedures:
     }
 
     if( m_penTarget!=NULL && !IsOfClass( m_penTarget, "Gravity Marker")) {
-      WarningMessage( "Entity '%s' is not of Gravity Marker class!", m_penTarget);
+      WarningMessage( "Entity '%s' is not of Gravity Marker class!", (const char *) m_penTarget->GetName());
       m_penTarget = NULL;
     }
 

@@ -15,7 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 610
 %{
-#include "StdH.h"
+#include "EntitiesMP/StdH/StdH.h"
 #include "EntitiesMP/PyramidSpaceShip.h"
 %}
 
@@ -50,7 +50,7 @@ functions:
     {
       return FALSE;
     }
-    if(slPropertyOffset == offsetof(CPyramidSpaceShipMarker, m_penTarget))
+    if(slPropertyOffset == _offsetof(CPyramidSpaceShipMarker, m_penTarget))
     {
       return( IsDerivedFromClass(penTarget, "Pyramid Space Ship Marker") ||
               IsDerivedFromClass(penTarget, "PyramidSpaceShip") );
@@ -104,7 +104,7 @@ procedures:
     ModelChangeNotify();
 
     if( m_penTarget!=NULL && !IsOfClass( m_penTarget, "Pyramid Space Ship Marker")) {
-      WarningMessage( "Entity '%s' is not of Pyramid Space Ship Marker class!", m_penTarget);
+      WarningMessage( "Entity '%s' is not of Pyramid Space Ship Marker class!", (const char *) m_penTarget->GetName());
       m_penTarget = NULL;
     }
 
